@@ -4,7 +4,7 @@ A sandbox operations desk for managing failed deliveries. Open a shipment from t
 
 ## Local setup
 
-Use Node.js 22 or newer, Neon Postgres and a TMS sandbox tenant. Copy `.env.example` to `.env.local` and set the values privately. Set a strong operator password and independent random secrets for `CRON_SECRET` and `EVAL_ENCRYPTION_KEY`. The encryption key requires 32 bytes written as 64 hex characters. Keep it stable between deployments so existing conversations remain readable.
+Use Node.js 22 or newer, Neon Postgres and a TMS sandbox tenant. Copy `.env.example` to `.env.local` and set the values privately. Use independent random secrets for `CRON_SECRET` and `EVAL_ENCRYPTION_KEY`. The encryption key requires 32 bytes written as 64 hex characters. Keep it stable between deployments so existing conversations remain readable.
 
 ```sh
 npm ci
@@ -13,13 +13,15 @@ npm test
 npm run dev
 ```
 
-Open `http://localhost:3000` and sign in with the configured operator username and password. Enter the sandbox AWB or brand in the dashboard search. Select **Open chat**, then **Create customer chat link** on the conversation page. A private link opens the customer view. After **Take over conversation**, operator replies appear in that view.
+Open `http://localhost:3000`. The official Dellivery sandbox opens without a test login. Use synthetic data only in this public workspace. To restore login after judging, set `REQUIRE_OPS_LOGIN=true` and configure `OPS_USERNAME` and `OPS_PASSWORD`. A different TMS base URL always requires login.
+
+Enter a sandbox AWB or brand in the dashboard search. Select **Open chat**, then **Create customer chat link** on the conversation page. The link opens the customer view. After **Take over conversation**, operator replies appear in that view.
 
 ## Vercel
 
 Import the public GitHub repository as a Next.js project. Set the production variables listed in `.env.example` in Vercel. Set `ENABLE_EVAL=true` when running the evaluator against the sandbox deployment. The two evaluation routes are `POST /api/eval/conversations` with `awb` and `tms_api_key`, and `POST /api/eval/conversations/{id}/messages` with `text`.
 
-Set `APP_BASE_URL` and `CRON_SECRET` as repository Actions secrets. Match the Vercel secret value. Run **Reconcile sandbox events** once from the Actions tab and verify completion. The scheduler resumes the saved cursor after a partial scan. Share the sandbox operator login privately with the reviewer.
+Set `APP_BASE_URL` and `CRON_SECRET` as repository Actions secrets. Match the Vercel secret value. Run **Reconcile sandbox events** once from the Actions tab and verify completion. The scheduler resumes the saved cursor after a partial scan.
 
 ## Checks and limitations
 

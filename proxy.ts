@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { timingSafeEqual } from 'node:crypto';
+import { TMS_SANDBOX_URL } from './lib/tms';
 
-/** Protect the operator console. Evaluation and scheduler endpoints have separate controls. */
+/** Allow public review of the synthetic sandbox. Protect other TMS deployments. */
 export function proxy(request: NextRequest) {
+  const tmsBaseUrl = (process.env.TMS_BASE_URL ?? TMS_SANDBOX_URL).replace(/\/$/, '');
+  if (tmsBaseUrl === TMS_SANDBOX_URL && process.env.REQUIRE_OPS_LOGIN !== 'true') {
+    return NextResponse.next();
+  }
+
   const user = process.env.OPS_USERNAME;
   const password = process.env.OPS_PASSWORD;
   if (!user || !password) {

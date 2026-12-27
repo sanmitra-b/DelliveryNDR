@@ -1,3 +1,5 @@
+export const TMS_SANDBOX_URL = 'https://d2fx6o52qv8n2b.cloudfront.net';
+
 /** TMS API transport. A caller must coordinate rate limits across instances. */
 export class TmsError extends Error {
   status: number;
@@ -11,9 +13,9 @@ export class TmsClient {
   private apiKey: string;
   private gate: Gate;
   private baseUrl: string;
-  constructor(apiKey: string, gate: Gate, baseUrl = 'https://d2fx6o52qv8n2b.cloudfront.net') {
+  constructor(apiKey: string, gate: Gate, baseUrl = TMS_SANDBOX_URL) {
     if (!apiKey || !gate) throw new Error('TMS key and shared rate gate are required');
-    this.apiKey = apiKey; this.gate = gate; this.baseUrl = baseUrl;
+    this.apiKey = apiKey; this.gate = gate; this.baseUrl = baseUrl.replace(/\/$/, '');
   }
 
   async request<T>(path: string, options: RequestOptions = {}): Promise<T> {
