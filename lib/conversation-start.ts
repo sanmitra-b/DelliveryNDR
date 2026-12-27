@@ -7,6 +7,8 @@ import { renderAgentMessage } from './gemini';
 
 type Ndr = { ndr_id: string; awb: string; brand?: string; reason_code: string; attempted_at?: string; address?: { city?: string }; customer?: { preferred_language?: string | null; phone?: string } };
 
+export class CustomerOptedOut extends Error {}
+
 export async function startConversation(awb: string, tmsApiKey: string, channel: 'eval' | 'ops' = 'ops') {
   const credential = seal(tmsApiKey);
   const client = new TmsClient(tmsApiKey, sharedTmsGate(tmsApiKey), process.env.TMS_BASE_URL);
@@ -16,8 +18,10 @@ export async function startConversation(awb: string, tmsApiKey: string, channel:
   const sql = database();
   if (!event.customer?.phone) throw new Error('Customer contact is missing');
   const contact = contactHash(event.customer.phone);
-  const blocked = await sql`SELECT 1 FROM contact_opt_outs WHERE contact_hash = ${contact}`;
-  if (blocked.length) throw new Error('Customer opted out');
+  const [blocked] = await sql`SELECT
+    EXISTS (SELECT 1 FROM contact_opt_outs WHERE contact_hash = ${contact})
+    OR EXISTS (SELECT 1 FROM conversations WHERE shipment_id = ${event.ndr_id} AND opted_out) AS opted_out`;
+  if (blocked.opted_out) throw new CustomerOptedOut('Customer opted out');
   const id = randomUUID();
   const preferred = event.customer?.preferred_language;
   const language: Language = preferred === 'hi' || preferred === 'hinglish' || preferred === 'ta' ? preferred : 'en';
